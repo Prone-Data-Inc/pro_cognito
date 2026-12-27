@@ -145,6 +145,8 @@ export default {
   'Select…': 'Choisir…',
   'WhatsApp number': 'Numéro WhatsApp',
   'Country': 'Pays',
+  'Search a country or code': 'Chercher un pays ou un indicatif',
+  'No country found.': 'Aucun pays trouvé.',
   'Africa': 'Afrique',
   'Outside Africa': 'Hors d’Afrique',
   'Number': 'Numéro',

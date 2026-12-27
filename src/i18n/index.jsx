@@ -1,21 +1,32 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import fr from './fr.js'
-import { LANGUAGES } from './languages.js'
+import { LANGUAGES, pickLanguage } from './languages.js'
 
 const DICTIONARIES = { fr }
-const STORAGE_KEY = 'lang'
+const STORAGE_KEY = 'chosen-lang'
 const LanguageContext = createContext(null)
 
-// A shared link (?lang=fr) wins, then the visitor's earlier choice, then the browser language.
-function initialLanguage() {
-  const candidates = [new URLSearchParams(window.location.search).get('lang')]
+function save(code) {
   try {
-    candidates.push(localStorage.getItem(STORAGE_KEY))
+    localStorage.setItem(STORAGE_KEY, code)
   } catch {
     // Storage can be blocked; the choice then lasts for this visit only.
   }
-  candidates.push(navigator.language?.slice(0, 2))
-  return candidates.find((code) => LANGUAGES.includes(code)) || 'en'
+}
+
+// A shared link (?lang=fr) wins, then a language the visitor picked before, then the phone's languages.
+// Only deliberate choices are saved, so changing the phone language still changes the site.
+function initialLanguage() {
+  const fromLink = new URLSearchParams(window.location.search).get('lang')
+  if (LANGUAGES.includes(fromLink)) save(fromLink)
+
+  let saved
+  try {
+    saved = localStorage.getItem(STORAGE_KEY)
+  } catch {
+    // See save.
+  }
+  return pickLanguage([fromLink, saved, ...(navigator.languages || [navigator.language])])
 }
 
 export function LanguageProvider({ children }) {
@@ -34,14 +45,14 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = lang
     document.title = t('Procognito | WhatsApp Status advertising for African brands')
-    try {
-      localStorage.setItem(STORAGE_KEY, lang)
-    } catch {
-      // See initialLanguage.
-    }
   }, [lang, t])
 
-  return <LanguageContext.Provider value={{ lang, setLang, t }}>{children}</LanguageContext.Provider>
+  const choose = (code) => {
+    setLang(code)
+    save(code)
+  }
+
+  return <LanguageContext.Provider value={{ lang, setLang: choose, t }}>{children}</LanguageContext.Provider>
 }
 
 export const useLanguage = () => useContext(LanguageContext)
